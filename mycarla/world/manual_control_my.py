@@ -1294,9 +1294,9 @@ class RecordManager(object):
         self.last_player = None
 
         self.load_map('Town10HD')
-        self.find_latest_recording()
+        # self.find_latest_recording()
         time.sleep(1)
-        self.search_car_by_id()
+        # self.search_car_by_id()
 
     # UPDATE0109：切换地图
     def load_map(self, map_name='Town10HD'):
