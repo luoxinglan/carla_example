@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# 设置CARLA的路径（根据实际情况修改）
-CARLA_ROOT="/home/heihuhu/Projects/CARLA_0.9.13_safebench"
+# 设置CARLA的路径（可通过环境变量 CARLA_ROOT 覆盖）
+CARLA_ROOT="${CARLA_ROOT:-/home/heihuhu/Projects/CARLA_0.9.13_safebench}"
 CARLA_SERVER="$CARLA_ROOT/CarlaUE4.sh"
 
 # 设置Python脚本的路径
@@ -30,7 +30,7 @@ python $SIMULATION_SCRIPT --server-ip="127.0.0.1" --port=$PORT --mode="replay" -
 
 # 获取模拟脚本的PID
 SIMULATION_PID=$!
-x
+
 # 定义清理函数
 cleanup() {
     echo "Stopping CARLA server..."

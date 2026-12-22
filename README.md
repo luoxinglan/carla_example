@@ -1,111 +1,94 @@
-# **基于Carla的直播回放虚实结合系统**  
+# carla_example · 基于 CARLA 的直播回放虚实结合系统
 
-**个人实践项目，存在瑕疵，持续改进中……** （工作量集中在mycarla，对示例脚本的魔改）
+在 [CARLA 0.9.13](https://carla.org/) 仿真环境中实现**手动控制 / 自动控制、场景交通流生成、录制与回放、多传感器采集与实时推流**的驾驶仿真工具集。既可以在本地通过 pygame 窗口交互，也可以配合 [SafeCereBro](https://github.com/luoxinglan/SafeCereBro) 前后端把传感器图像与车辆状态实时推送到网页端，用于自动驾驶算法效果的虚实结合展示。
 
----
+> 基于 CARLA 官方 PythonAPI 示例脚本（`carla/`、`examples/`、`util/`）二次开发，主要工作在 **`mycarla/`** 目录。
 
-## 目录
+## 功能特性
 
-- [项目概述](#项目概述)  
-- [功能特性](#功能特性)  
-- [快速开始](#快速开始)  
-  - [安装要求](#安装要求)  
-  - [安装步骤](#安装步骤)  
-- [使用示例](#使用示例)  
-- [项目结构](#项目结构) 
+- **手动/自动控制**：`mycarla/world/manual_control_my.py` 在 CARLA 官方 manual control 基础上扩展地图加载、录制/回放与车辆追踪；`mycarla/automatic_control_my.py` 运行自动驾驶脚本并向后端传输传感器图像流与数据流。
+- **交通流生成**：`mycarla/world/generate_traffic_my.py` 加载指定地图并生成同步交通流。
+- **录制与回放**：`mycarla/replay/process_log.py`、`record_replay.py` 将 CARLA recorder 二进制记录解析为可读记录，并支持按帧回放；`mycarla/routes/routes_recorder.py` 记录和读取行驶路径。
+- **多传感器采集**：`mycarla/sensors/` 下包含 RGB、LiDAR、语义分割相机与多路相机可视化脚本，支持拼接图像与上传到后端 FastAPI 服务。
+- **车辆状态追踪**：`car_tracker.py` / `car_tracker_new.py` / `tracker_sensors_sum.py` 采集速度、加速度、TTC、油门开度、刹车、方向盘转角等遥测数据。
 
----
+## 效果展示
 
-## 项目概述  
+![demo1](https://github.com/user-attachments/assets/e281edb4-bd1d-4d12-8428-6c6e314df9c7)
 
-- **一句话描述**：能够在指定场景下执行自动驾驶脚本，与仿真小车联动，并且进行记录与回放，可在pygame直接使用，也可以结合前后端进行网页访问。  
-- **背景与意义**：基于Carla的虚实结合自动驾驶脚本模拟系统。  
-- **目标用户**：用来学习Carla仿真的研究者。  
+![demo2](https://github.com/user-attachments/assets/ad1d1ad6-dc64-4ae3-ace6-3213577dcd85)
 
----
+## 快速开始
 
-## 功能特性  
+### 环境要求
 
-- 列出核心功能：  
-  ✅ 功能1：支持复杂场景自动驾驶仿真，自动驾驶算法效果演示  
-  ✅ 功能2：提供RESTful API接口，可供上传数据、实时视频流，进行直播。    
-  ✅ 功能3：支持Pygame或者网页端录制与回放。
-- 本人的工作量：集中体现在mycarla文件夹下
-  - replay 回放记录读取、处理、加载：将内置方法记录下来的二进制文件处理为可读取的文件。
-  - routes 路径记录与读取类。
-  - sensors 多个传感器类：
-    - rgb、lidar、segmentation等的sensormanager。
-    - 追踪加速度、速度、TTC、油门开度、方向、刹车等的car_tracker。
+- Ubuntu（推荐 20.04/22.04）
+- Python 3.8
+- CARLA 0.9.13（服务端 + PythonAPI）
 
-  - world
-    - generate_traffic_my.py 加载指定地图、生成交通流。
-    - manual_control_my.py 以pygame方式打开client，进行手动控制以及记录的回放。
+### 安装与启动
 
+```bash
+git clone https://github.com/luoxinglan/carla_example.git
+cd carla_example
 
----
+# 安装 Python 依赖
+pip install -r requirements.txt
 
-## 快速开始  
+# 配置 CARLA PythonAPI（示例）
+export CARLA_ROOT=/path/to/CARLA_0.9.13
+export PYTHONPATH=$PYTHONPATH:$CARLA_ROOT/PythonAPI/carla
+export PYTHONPATH=$PYTHONPATH:$CARLA_ROOT/PythonAPI/carla/agents
+export PYTHONPATH=$PYTHONPATH:$CARLA_ROOT/PythonAPI/carla/dist/carla-0.9.13-py3.8-linux-x86_64.egg
 
-### 安装要求    
+# 终端 1：启动 CARLA 服务
+$CARLA_ROOT/CarlaUE4.sh -quality-level=Low
 
-  - Python 3.8+  
-  - Carla 0.9.13   
+# 终端 2：生成交通流
+python ./mycarla/world/generate_traffic_my.py
 
-### 安装步骤  
+# 终端 3：pygame 窗口手动控制 / 回放
+python ./mycarla/world/manual_control_my.py
 
-分步说明如何部署项目，示例：  
-
-```bash  
-# 克隆仓库  
-git clone git@github.com:luoxinglan/carla_example.git
-
-# 安装依赖  
-pip install -r requirements.txt  
-
-# 启动服务  
-./CarlaUE4.sh
-python ./mycarla/world/manual_control_my.py  #pygame方式启动
-python ./mycarla/sensors/cams_and_lidar.py #需要配合服务器启动
+# 或：自动控制 + 推流到 SafeCereBro 后端（需要先启动 FastAPI）
+python ./mycarla/automatic_control_my.py
 ```
 
----
+一键启动脚本（CARLA + 传感器回放）：
 
-## 使用示例
-
-- 提供代码片段或命令行示例：  
-
-  ```python  
-  from projectname import scheduler  
-  scheduler.run(task="daily_report")  
-  ```
-
-- 效果展示
--   ![92984a2b9c11384c0041e90c1dc723e](https://github.com/user-attachments/assets/e281edb4-bd1d-4d12-8428-6c6e314df9c7)
--   ![image](https://github.com/user-attachments/assets/ad1d1ad6-dc64-4ae3-ace6-3213577dcd85)
-
-
-
-
-
----
+```bash
+CARLA_ROOT=/path/to/CARLA_0.9.13 ./carla_simulator.sh
+```
 
 ## 项目结构
 
-```  
-carla_example/  
-├── carla/            # carla源代码目录  
-├── examples/          # carla自带测试用例  
-├── mycarla/           # 本人的工作量 
-	├── logs/		# 回放记录文件
-	├── replay/		# 回放记录读取、处理、加载类
-	├── routes/		# 路径记录与读取类
-	├── sensors/		# 多个传感器类
-	├── world/
-		├── generate_traffic_my.py		# 加载指定地图、生成交通流
-		└── manual_control_my.py		# 以pygame方式打开client，进行手动控制以及记录的回放
-	├── automatic_control_my.py		# 自动驾驶脚本，传输传感器图像流、数据流到后端服务器
-	└── run_scripts.py		# 请忽略掉
-└── util/         # 一些组件  
+```text
+carla_example/
+├── carla/                   # CARLA PythonAPI（0.9.13 示例代码）
+├── examples/                # CARLA 官方示例脚本
+├── util/                    # CARLA 辅助工具
+├── mycarla/                 # 本项目主要扩展
+│   ├── world/
+│   │   ├── generate_traffic_my.py  # 加载地图、生成交通流
+│   │   └── manual_control_my.py    # pygame 手动控制、录制与回放
+│   ├── sensors/             # 多传感器采集/可视化、车辆状态追踪
+│   ├── replay/              # 回放记录解析、加载与回放
+│   ├── routes/              # 路径记录与读取
+│   ├── logs/                # 示例回放记录（record0227 / vehicle_status0227 等）
+│   ├── automatic_control_my.py     # 自动驾驶 + 推流到后端
+│   └── run_scripts.py
+├── carla_simulator.sh       # 一键启动 CARLA + 传感器回放
+├── requirements.txt
+└── python_api.md            # CARLA PythonAPI 文档
 ```
 
----
+## 说明与后续可优化项
+
+- 运行依赖 CARLA 0.9.13 与 Python 3.8；CARLA 服务路径、端口在不同机器上需按实际环境调整。
+- 示例日志文件较大（`mycarla/logs` 约 77MB），后续可改为按需下载或使用外部存储。
+- 部分脚本仍保留绝对路径与调试输出，后续可统一为命令行参数/环境变量配置。
+- 可补充单元测试与更详细的 API 文档，方便复现和二次开发。
+
+## License
+
+基于 CARLA 官方 PythonAPI 示例（MIT License）。
